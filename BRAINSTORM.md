@@ -36,7 +36,7 @@ Three specialized agents work together:
 - **GPT-5.2**: Manager decisions (reasoning)
 - **GPT-5-mini (text)**: Brain dump task extraction + compaction summaries
 - **GPT-4o-mini**: Voice transcript task assessment
-- **TTS-1**: Text-to-speech for interjection voice alerts
+- **gpt-realtime-2.1-mini**: Text-to-speech for interjection voice alerts
 - **Whisper-1**: Speech-to-text for developer voice responses
 - **SQLite**: Persistent storage of all agent data
 - **AppleScript**: macOS window focus control (Local Mode)
@@ -202,7 +202,7 @@ CREATE TABLE focus_strikes (
 - [x] SQLite storage for all agent data
 
 ### Phase 3 - Interjection System ✅
-- [x] TTS voice alerts (OpenAI TTS-1)
+- [x] TTS voice alerts (OpenAI gpt-realtime-2.1-mini)
 - [x] Voice input for progress reports (Whisper)
 - [x] Strike escalation (1-3) with tone changes
 - [x] Force redirect at strike 3+ (no voice input)
@@ -222,7 +222,7 @@ CREATE TABLE focus_strikes (
 | Frontend | Next.js 16, React 19, Tailwind CSS 4, ShadcnUI |
 | Backend | Python 3.12, FastAPI, OpenAI SDK |
 | Database | SQLite (local) |
-| AI Models | GPT-5.2 (reasoning), GPT-5-mini (vision + text), GPT-4o-mini (task parsing), TTS-1, Whisper-1 |
+| AI Models | GPT-5.2 (reasoning), GPT-5-mini (vision + text), GPT-4o-mini (task parsing), gpt-realtime-2.1-mini, Whisper-1 |
 | APIs | WebRTC (screen), Web Audio (alerts), MediaRecorder (voice) |
 | OS Integration | AppleScript (macOS window focus) |
 

@@ -133,7 +133,7 @@ Three agents work together to monitor productivity:
 - **Frontend**: Next.js 16, React 19, Tailwind CSS 4, ShadcnUI
 - **Backend**: Python 3.12, FastAPI, OpenAI SDK
 - **Database**: SQLite (productivity.db)
-- **AI Models**: GPT-5.2 (reasoning), GPT-5-mini (vision + text), GPT-4o-mini (task parsing), TTS-1, Whisper-1
+- **AI Models**: GPT-5.2 (reasoning), GPT-5-mini (vision + text), GPT-4o-mini (task parsing), gpt-realtime-2.1-mini, Whisper-1
 
 ## Database Tables
 

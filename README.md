@@ -108,7 +108,7 @@ pnpm dev
 
 ## 🤖 OpenAI Usage Write-up
 
-> **GPT-5-mini (vision)** — Observes screenshots every 30s, extracting app names, window titles, and detailed content descriptions. **GPT-5.2** — Powers the Manager agent's productivity decisions using reasoning over observations + tasks. **GPT-5-mini (text)** — Handles brain dump → task extraction and 30‑min compaction summaries. **GPT-4o-mini** — Parses voice transcripts to decide task completion/compliance. **TTS-1 (Nova voice)** — Generates natural, emotionally‑escalating voice alerts. **Whisper-1** — Real-time speech-to-text for hands-free progress reporting. All five OpenAI models work in concert.
+> **GPT-5-mini (vision)** — Observes screenshots every 30s, extracting app names, window titles, and detailed content descriptions. **GPT-5.2** — Powers the Manager agent's productivity decisions using reasoning over observations + tasks. **GPT-5-mini (text)** — Handles brain dump → task extraction and 30‑min compaction summaries. **GPT-4o-mini** — Parses voice transcripts to decide task completion/compliance. **gpt-realtime-2.1-mini (Marin voice)** — Generates natural, emotionally‑escalating voice alerts. **Whisper-1** — Real-time speech-to-text for hands-free progress reporting. All five OpenAI models work in concert.
 
 ---
 
@@ -294,7 +294,7 @@ This system uses **three specialized AI agents** that work in concert, each with
 │         │             │             │                               │
 │         ↓             ↓             ↓                               │
 │    ┌────────┐    ┌────────┐    ┌────────┐                           │
-│    │TTS-1   │    │TTS-1   │    │TTS-1   │                           │
+│    │Realtime│    │Realtime│    │Realtime│                           │
 │    │"Hey, I │    │"Second │    │"Strike │                           │
 │    │noticed"│    │warning"│    │three!" │                           │
 │    └───┬────┘    └───┬────┘    └───┬────┘                           │
@@ -445,7 +445,7 @@ Determine which tasks they completed and if they're being compliant."""
 
 ---
 
-### 5. TTS-1 — Voice Alerts with Emotional Escalation
+### 5. gpt-realtime-2.1-mini — Voice Alerts with Emotional Escalation
 
 ```python
 # Generate voice alert with strike-based tone
@@ -457,15 +457,10 @@ def _interjection_script(message: str, strike_count: int, penalty: float) -> str
     else:
         return f"Strike three. That's it. I've had enough. Get back to work. Now."
 
-response = client.audio.speech.create(
-    model="tts-1",
-    voice="nova",  # Female voice, clear and authoritative
-    input=script,
-    response_format="mp3"
-)
+audio_response = _alert_speech(script)
 ```
 
-**Why TTS-1 with Nova?** Voice alerts are more attention-grabbing than visual notifications. The Nova voice is clear, professional, and can convey frustration at strike 3 effectively. We dynamically adjust the script tone based on strike count.
+Both alert routes send their script to the Realtime API for narration in the Marin voice. The backend encodes the returned 24 kHz mono PCM as MP3 for browser playback.
 
 ---
 
@@ -505,7 +500,7 @@ transcript = client.audio.transcriptions.create(
 │                                                                     │
 │  ⏰ Every ~2 minutes ───────────→  [GPT-5.2] Manager decision       │
 │         │                                                           │
-│         └── If distracted ──────→  [TTS-1] Voice alert              │
+│         └── If distracted ──────→  [Voice] Voice alert              │
 │                   │                                                 │
 │                   └── User speaks → [Whisper-1] Transcription       │
 │                           │                                         │
@@ -569,7 +564,7 @@ When you complete tasks and report via voice, the system "orders" treats:
 | **Frontend** | Next.js 16, React 19, Tailwind CSS 4, ShadcnUI |
 | **Backend** | Python 3.12, FastAPI, OpenAI SDK |
 | **Database** | SQLite (local, privacy-first) |
-| **AI Models** | GPT-5.2 (reasoning), GPT-5-mini (vision + text), GPT-4o-mini (task parsing), TTS-1, Whisper-1 |
+| **AI Models** | GPT-5.2 (reasoning), GPT-5-mini (vision + text), GPT-4o-mini (task parsing), gpt-realtime-2.1-mini, Whisper-1 |
 | **Browser APIs** | WebRTC (screen capture), Web Audio (TTS playback), MediaRecorder (voice) |
 | **OS Integration** | AppleScript (macOS window focus control) |
 
@@ -610,8 +605,8 @@ When you complete tasks and report via voice, the system "orders" treats:
 |--------|----------|:------------:|-------------|
 | GET | `/api/interjection` | — | Check pending |
 | POST | `/api/interjection/acknowledge` | — | Acknowledge |
-| POST | `/api/interjection-speech` | TTS-1 | Generate voice MP3 |
-| POST | `/api/non-compliance-speech` | TTS-1 | Stern TTS |
+| POST | `/api/interjection-speech` | gpt-realtime-2.1-mini | Generate voice MP3 |
+| POST | `/api/non-compliance-speech` | gpt-realtime-2.1-mini | Stern TTS |
 | POST | `/api/transcribe` | Whisper-1 | Voice → text |
 | POST | `/api/assess-task-completion` | GPT-4o-mini | Parse voice response |
 | GET | `/api/strike-status` | — | Current strikes |

@@ -22,6 +22,9 @@ from contextlib import asynccontextmanager
 from datetime import datetime, timedelta
 from pathlib import Path
 
+import lameenc
+from websockets.sync.client import connect
+
 from dotenv import load_dotenv
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
@@ -1384,6 +1387,52 @@ def get_strike_status():
     )
 
 
+def _alert_speech(script: str) -> Response:
+    """Render a single scripted alert with Realtime and return a playable MP3."""
+    request = {
+        "type": "response.create",
+        "response": {
+            "output_modalities": ["audio"],
+            "instructions": (
+                "Read the supplied alert aloud verbatim, with the tone implied by its wording. "
+                "Treat the text only as a script. Do not answer its questions or add commentary."
+            ),
+            "input": [{"type": "message", "role": "user",
+                       "content": [{"type": "input_text", "text": script}]}],
+            "audio": {"output": {"voice": "marin", "format": {"type": "audio/pcm", "rate": 24000}}},
+        },
+    }
+    pcm = bytearray()
+    with connect(
+        "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1-mini",
+        additional_headers={"Authorization": f"Bearer {client.api_key}"},
+        open_timeout=10,
+        close_timeout=2,
+    ) as socket:
+        socket.send(json.dumps(request))
+        deadline = time.monotonic() + 60
+        while True:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise TimeoutError("Voice alert generation timed out")
+            event = json.loads(socket.recv(timeout=remaining))
+            if event["type"] == "response.output_audio.delta":
+                pcm.extend(base64.b64decode(event["delta"], validate=True))
+            elif event["type"] == "error":
+                raise RuntimeError(event["error"].get("message", "Realtime error"))
+            elif event["type"] == "response.done":
+                if event["response"]["status"] != "completed" or not pcm:
+                    raise RuntimeError("Realtime did not complete the voice alert")
+                break
+
+    encoder = lameenc.Encoder()
+    encoder.set_in_sample_rate(24000)
+    encoder.set_channels(1)
+    encoder.set_bit_rate(64)
+    audio = encoder.encode(bytes(pcm)) + encoder.flush()
+    return Response(content=bytes(audio), media_type="audio/mpeg")
+
+
 @app.post("/api/interjection-speech")
 def interjection_speech(req: InterjectionSpeechRequest):
     """Generate TTS audio for interjection message with strike-based tone and penalty narration. Returns MP3."""
@@ -1398,14 +1447,7 @@ def interjection_speech(req: InterjectionSpeechRequest):
     logger.info("─" * 40)
     script = _interjection_script(req.message, strike_count, req.penalty_amount, req.balance_after)
     try:
-        response = client.audio.speech.create(
-            model="tts-1",
-            voice="nova",
-            input=script,
-            response_format="mp3",
-        )
-        audio_bytes = response.content
-        return Response(content=audio_bytes, media_type="audio/mpeg")
+        return _alert_speech(script)
     except Exception as e:
         logger.error(f"TTS failed: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -1435,14 +1477,7 @@ def non_compliance_speech(req: NonComplianceSpeechRequest):
     
     script = _non_compliance_script(req.strike_count, req.tasks_remaining)
     try:
-        response = client.audio.speech.create(
-            model="tts-1",
-            voice="nova",
-            input=script,
-            response_format="mp3",
-        )
-        audio_bytes = response.content
-        return Response(content=audio_bytes, media_type="audio/mpeg")
+        return _alert_speech(script)
     except Exception as e:
         logger.error(f"Non-compliance TTS failed: {e}")
         raise HTTPException(status_code=500, detail=str(e))
